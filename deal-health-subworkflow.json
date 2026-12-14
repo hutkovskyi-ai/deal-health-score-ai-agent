@@ -1,0 +1,266 @@
+{
+  "name": "Deal Health — Sub-workflow (Notes, Calls, Tasks)",
+  "nodes": [
+    {
+      "parameters": {
+        "events": "worklfow_call",
+        "inputSource": "jsonExample",
+        "jsonExample_notice": "",
+        "jsonExample": "{\n  \"deal_id\": \"string\",\n  \"deal_name\": \"string\",\n  \"account\": \"string\",\n  \"stage\": \"string\",\n  \"amount\": 0,\n  \"closing_date\": \"string\",\n  \"created_time\": \"string\",\n  \"last_activity_time\": \"string\",\n  \"description\": \"string\"\n}",
+        "returnOutput": "lastRunOnly"
+      },
+      "id": "83a104bf-fc99-45d1-a1c8-9a8336e15e18",
+      "name": "Тригер - Виклик з основного workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -256,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "curlImport": "",
+        "method": "GET",
+        "url": "=https://www.zohoapis.eu/crm/v8/Deals/{{ $json.deal_id }}/Calls_History",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "zohoOAuth2Api",
+        "provideSslCertificates": false,
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "Subject,Call_Type,Call_Start_Time,Call_Duration,Call_Result,Description"
+            }
+          ]
+        },
+        "sendHeaders": false,
+        "sendBody": false,
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": false,
+              "neverError": true,
+              "responseFormat": "autodetect"
+            }
+          }
+        },
+        "infoMessage": ""
+      },
+      "id": "764ee7bc-e39f-40d5-8c9c-635a31aee163",
+      "name": "Zoho API - Calls",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "zohoOAuth2Api": {
+          "id": "",
+          "name": "Zoho account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "curlImport": "",
+        "method": "GET",
+        "url": "=https://www.zohoapis.eu/crm/v8/Deals/{{ $json.deal_id }}/Tasks",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "zohoOAuth2Api",
+        "provideSslCertificates": false,
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "Subject,Status,Due_Date,Priority,Description"
+            }
+          ]
+        },
+        "sendHeaders": false,
+        "sendBody": false,
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": false,
+              "neverError": true,
+              "responseFormat": "autodetect"
+            }
+          }
+        },
+        "infoMessage": ""
+      },
+      "id": "6b281144-dfd8-47da-8c7c-c24cb1b9ea82",
+      "name": "Zoho API - Tasks",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        208
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "zohoOAuth2Api": {
+          "id": "",
+          "name": "Zoho account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "curlImport": "",
+        "method": "GET",
+        "url": "=https://www.zohoapis.eu/crm/v8/Deals/{{ $json.deal_id }}/Notes",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "zohoOAuth2Api",
+        "provideSslCertificates": false,
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fields",
+              "value": "Note_Title,Note_Content,Created_Time"
+            }
+          ]
+        },
+        "sendHeaders": false,
+        "sendBody": false,
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": false,
+              "neverError": true,
+              "responseFormat": "autodetect"
+            }
+          }
+        },
+        "infoMessage": ""
+      },
+      "id": "9149c6fd-efa5-4795-bb46-c7463bdd2ceb",
+      "name": "Zoho API - Notes",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        400
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "zohoOAuth2Api": {
+          "id": "",
+          "name": "Zoho account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 3
+      },
+      "id": "1269e5bb-7676-4160-a4c1-0f2a0a271d50",
+      "name": "Merge - Активності",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        272,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Збираємо угоду + Calls / Tasks / Notes в один об'єкт для AI-агента\nconst deal = $('Тригер - Виклик з основного workflow').first().json;\n\n// Zoho повертає { data: [...] }; якщо записів немає (204) або помилка — порожній масив\nconst rows = (node) => {\n  try {\n    const j = $(node).first().json;\n    return Array.isArray(j?.data) ? j.data : [];\n  } catch (e) {\n    return [];\n  }\n};\n\nconst calls = rows('Zoho API - Calls').map(c => ({\n  date: c.Call_Start_Time, type: c.Call_Type, duration: c.Call_Duration,\n  result: c.Call_Result, subject: c.Subject, notes: c.Description,\n}));\nconst tasks = rows('Zoho API - Tasks').map(t => ({\n  subject: t.Subject, status: t.Status, due_date: t.Due_Date,\n  priority: t.Priority, description: t.Description,\n}));\nconst notes = rows('Zoho API - Notes').map(n => ({\n  date: n.Created_Time, title: n.Note_Title, content: n.Note_Content,\n}));\n\nreturn [{ json: { deal, calls, tasks, notes,\n  counts: { calls: calls.length, tasks: tasks.length, notes: notes.length } } }];",
+        "notice": ""
+      },
+      "id": "16413317-c93d-412f-9961-bef8fef911c4",
+      "name": "Code - Підготовка даних для AI",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        208
+      ]
+    }
+  ],
+  "connections": {
+    "Тригер - Виклик з основного workflow": {
+      "main": [
+        [
+          {
+            "node": "Zoho API - Calls",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Zoho API - Tasks",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Zoho API - Notes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zoho API - Calls": {
+      "main": [
+        [
+          {
+            "node": "Merge - Активності",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zoho API - Tasks": {
+      "main": [
+        [
+          {
+            "node": "Merge - Активності",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Zoho API - Notes": {
+      "main": [
+        [
+          {
+            "node": "Merge - Активності",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge - Активності": {
+      "main": [
+        [
+          {
+            "node": "Code - Підготовка даних для AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
