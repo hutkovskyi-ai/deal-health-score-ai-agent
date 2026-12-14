@@ -1,0 +1,813 @@
+{
+  "name": "Deal Health Alerts — щотижневий аналіз",
+  "nodes": [
+    {
+      "parameters": {
+        "notice": "",
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 10,
+              "triggerAtMinute": 0
+            }
+          ]
+        },
+        "skipDurableScheduler": false
+      },
+      "id": "50648c7f-ffd0-4cf0-9acb-5121df1f8467",
+      "name": "Schedule - Щопонеділка 10:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1040,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "notice": ""
+      },
+      "id": "53601e08-528a-4593-919b-b1c81944430c",
+      "name": "Ручний запуск (тест)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1040,
+        464
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "deal",
+        "operation": "getAll",
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "d918d3b5-fcd4-4900-b7df-927b71e6ce76",
+      "name": "Zoho CRM - Отримати всі угоди",
+      "type": "n8n-nodes-base.zohoCrm",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        368
+      ],
+      "credentials": {
+        "zohoOAuth2Api": {
+          "id": "",
+          "name": "Zoho account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "splitInBatchesNotice": "",
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "3de42e4a-22f3-4830-b116-ca75395ba1ca",
+      "name": "Loop Over Items - По кожній угоді",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        -560,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "af116d6b-29e6-4f2d-acf6-7f352bcebc96",
+              "leftValue": "={{ $json.Stage }}",
+              "rightValue": "Зворотній зв'язок",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "f5219bb4-5d5e-4b48-bc0a-729f651de08f",
+              "leftValue": "={{ $json.Stage }}",
+              "rightValue": "Нове замовлення",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "2574b3d6-b42f-4faf-8bcc-63aad6648e83",
+      "name": "If - Проблемні стадії (OR)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -320,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "call_workflow",
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "value": "hHgNXQeuVFTDD2Zx",
+          "mode": "list",
+          "cachedResultName": "Deal Health — Sub-workflow (Notes, Calls, Tasks)"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "deal_id": "={{ $json.id }}",
+            "deal_name": "={{ $json.Deal_Name }}",
+            "account": "={{ $json.Account_Name?.name }}",
+            "stage": "={{ $json.Stage }}",
+            "amount": "={{ $json.Amount ?? $json.Expected_Revenue ?? 0 }}",
+            "closing_date": "={{ $json.Closing_Date }}",
+            "created_time": "={{ $json.Created_Time }}",
+            "last_activity_time": "={{ $json.Last_Activity_Time }}",
+            "description": "={{ $json.Description }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "deal_id",
+              "displayName": "deal_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "deal_name",
+              "displayName": "deal_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "account",
+              "displayName": "account",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "stage",
+              "displayName": "stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number"
+            },
+            {
+              "id": "closing_date",
+              "displayName": "closing_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "created_time",
+              "displayName": "created_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "last_activity_time",
+              "displayName": "last_activity_time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string"
+            }
+          ],
+          "attemptToConvertTypes": true,
+          "convertFieldsToString": false
+        },
+        "mode": "each",
+        "eachModeDeprecationNotice": "",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "3fa7de39-97d5-4877-821e-18e8c3f54bdf",
+      "name": "Execute Workflow - Sub-workflow активностей",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        -80,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "aiAgentStarterCallout": "",
+        "agent": "toolsAgent",
+        "promptType": "define",
+        "text": "=current_date: {{ $now.setZone('Europe/Rome').toFormat('yyyy-MM-dd') }}\n\nDEAL:\n{{ JSON.stringify($json.deal) }}\n\nCALLS:\n{{ JSON.stringify($json.calls) }}\n\nNOTES:\n{{ JSON.stringify($json.notes) }}\n\nTASKS:\n{{ JSON.stringify($json.tasks) }}",
+        "hasOutputParser": true,
+        "notice": "",
+        "options": {
+          "systemMessage": "Ти — аналітик відділу продажів. Твоє завдання: оцінити «здоров'я» угоди (Deal Health Score) за даними з CRM.\n\nВХІДНІ ДАНІ (у повідомленні користувача):\n- current_date: поточна дата. Рахуй усі інтервали тільки від неї.\n- DEAL: угода (назва, клієнт, етап, сума, дата створення, очікувана дата закриття, остання активність, опис).\n- CALLS: дзвінки (дата, тип, тривалість, результат, опис). Їх може не бути.\n- NOTES: нотатки менеджера. Їх може не бути.\n- TASKS: справи (назва, статус, дедлайн, пріоритет).\n\nЯК ОЦІНЮВАТИ. Проаналізуй 5 факторів:\n1. Активність: як давно була остання активність (дзвінок, нотатка, справа). До 3 днів — відмінно; 4–7 днів — нормально; 8–14 днів — погано; понад 14 днів — критично.\n2. Комунікація: якість контакту з клієнтом — тон, інтерес, заперечення, ігнорування. Немає дзвінків і нотаток — це слабка комунікація.\n3. Справи: прострочені справи знижують оцінку. Якщо відкритих справ немає взагалі — наступний крок не заплановано, це ризик.\n4. Терміни: чи вкладається угода в очікувану дату закриття і чи не «застрягла» на етапі.\n5. Залученість: чи бере участь особа, що приймає рішення, чи є бюджет і конкретні строки.\n\nSCORE — ціле число від 1 до 10 (10 — ідеальна угода, 1 — угода майже втрачена).\n\nCATEGORY_LABEL залежить тільки від score:\n- 1–4 → \"Critical\"\n- 5–7 → \"Medium\"\n- 8–10 → \"Normal\"\n\nПРАВИЛА:\n- Не вигадуй фактів, яких немає в даних. Якщо даних бракує — вкажи це в risk_factors.\n- summary — 2–3 речення: у якому стані угода і чому.\n- risk_factors — 2–5 коротких конкретних ризиків.\n- recommendation_actions — 1–3 конкретні дії: що зробити і до якої дати (YYYY-MM-DD).\n- Усі текстові поля пиши українською.\n- Не використовуй у тексті символи <, > та & (пиши «менше», «більше», «та»).\n- Відповідай ТІЛЬКИ JSON за заданою схемою, без жодного тексту поза ним."
+        },
+        "credentials": ""
+      },
+      "id": "2bf37853-52c6-427c-89ec-2c744a3a6a5a",
+      "name": "AI Agent - Deal Health Score",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        176,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "notice": "",
+        "model": {
+          "__rl": true,
+          "value": "gpt-5-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-5-mini"
+        },
+        "options": {
+          "reasoningEffort": "low",
+          "timeout": 120000
+        }
+      },
+      "id": "55a8f423-7335-4874-9d05-56e5f88d1284",
+      "name": "OpenAI - gpt-5-mini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        128,
+        576
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "notice": "",
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"deal_id\": {\n      \"type\": \"string\",\n      \"description\": \"ID угоди з даних\"\n    },\n    \"score\": {\n      \"type\": \"integer\",\n      \"minimum\": 1,\n      \"maximum\": 10,\n      \"description\": \"Deal Health Score 1–10\"\n    },\n    \"category_label\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"Critical\",\n        \"Medium\",\n        \"Normal\"\n      ]\n    },\n    \"summary\": {\n      \"type\": \"string\",\n      \"description\": \"2–3 речення про стан угоди\"\n    },\n    \"risk_factors\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    },\n    \"recommendation_actions\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"string\"\n      }\n    }\n  },\n  \"required\": [\n    \"deal_id\",\n    \"score\",\n    \"category_label\",\n    \"summary\",\n    \"risk_factors\",\n    \"recommendation_actions\"\n  ]\n}",
+        "autoFix": false
+      },
+      "id": "f2547df1-0846-4760-b19c-9fba05710879",
+      "name": "Structured Output Parser - JSON Schema",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [
+        304,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "YOUR_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 777,
+          "mode": "list",
+          "cachedResultName": "Deal Health"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Deal ID": "={{ $('Execute Workflow - Sub-workflow активностей').item.json.deal.deal_id }}",
+            "Deal Name": "={{ $('Execute Workflow - Sub-workflow активностей').item.json.deal.deal_name }}",
+            "Stage": "={{ $('Execute Workflow - Sub-workflow активностей').item.json.deal.stage }}",
+            "Amount": "={{ $('Execute Workflow - Sub-workflow активностей').item.json.deal.amount }}",
+            "Score": "={{ $json.output.score }}",
+            "Category": "={{ $json.output.category_label }}",
+            "Summary": "={{ $json.output.summary }}",
+            "Risk Factors": "={{ $json.output.risk_factors.join('; ') }}",
+            "Recommendation": "={{ $json.output.recommendation_actions.join('; ') }}",
+            "Date": "={{ $now.setZone('Europe/Rome').toFormat('yyyy-MM-dd') }}",
+            "Deal Link": "=https://crm.zoho.eu/crm/orgYOUR_ORG_ID/tab/Potentials/{{ $('Execute Workflow - Sub-workflow активностей').item.json.deal.deal_id }}"
+          },
+          "matchingColumns": [
+            "Deal ID"
+          ],
+          "schema": [
+            {
+              "id": "Deal ID",
+              "displayName": "Deal ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Deal Name",
+              "displayName": "Deal Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Stage",
+              "displayName": "Stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Amount",
+              "displayName": "Amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Score",
+              "displayName": "Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Risk Factors",
+              "displayName": "Risk Factors",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Recommendation",
+              "displayName": "Recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Deal Link",
+              "displayName": "Deal Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "7462ad71-860a-4b7f-9370-b7f6fdf73275",
+      "name": "Google Sheets - Append or Update (Deal ID)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        528,
+        368
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "5634a998-61f1-469d-9461-b89d0b21346a",
+                    "leftValue": "={{ Number($json.Score) }}",
+                    "rightValue": 4,
+                    "operator": {
+                      "type": "number",
+                      "operation": "lte"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Critical"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "910dadbe-5cbb-4a28-8b8e-b5a51be641dc",
+                    "leftValue": "={{ Number($json.Score) }}",
+                    "rightValue": 7,
+                    "operator": {
+                      "type": "number",
+                      "operation": "lte"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Medium"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "5b686211-3a58-4c87-8dbd-aeb326a4a468",
+                    "leftValue": "={{ Number($json.Score) }}",
+                    "rightValue": 10,
+                    "operator": {
+                      "type": "number",
+                      "operation": "lt"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Normal"
+            }
+          ]
+        },
+        "looseTypeValidation": true,
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Score 10"
+        }
+      },
+      "id": "2c2b999f-8fab-4664-afde-137b8f60af46",
+      "name": "Switch - Critical / Medium / Normal",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        768,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "YOUR_VALUE",
+        "text": "=🔴 <b>CRITICAL — Deal Health Alert</b>\n\n<b>Угода:</b> {{ String($('Execute Workflow - Sub-workflow активностей').item.json.deal.deal_name ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }}\n<b>Клієнт:</b> {{ String($('Execute Workflow - Sub-workflow активностей').item.json.deal.account ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }}\n<b>Поточний статус (етап):</b> {{ String($('Execute Workflow - Sub-workflow активностей').item.json.deal.stage ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }}\n<b>Сума:</b> {{ $('Execute Workflow - Sub-workflow активностей').item.json.deal.amount || '—' }} €\n<b>Score:</b> {{ $('AI Agent - Deal Health Score').item.json.output.score }}/10\n\n<b>Резюме:</b>\n{{ String($('AI Agent - Deal Health Score').item.json.output.summary ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }}\n\n<b>Ризики:</b>\n{{ $('AI Agent - Deal Health Score').item.json.output.risk_factors.map(r => '• ' + String(r ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')).join('\\n') }}\n\n<b>Рекомендація:</b>\n{{ $('AI Agent - Deal Health Score').item.json.output.recommendation_actions.map(r => '✅ ' + String(r ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')).join('\\n') }}\n\n<a href=\"https://crm.zoho.eu/crm/orgYOUR_ORG_ID/tab/Potentials/{{ $('Execute Workflow - Sub-workflow активностей').item.json.deal.deal_id }}\">Відкрити угоду в Zoho CRM</a>",
+        "replyMarkup": "none",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "c03932f5-2ace-481a-bfd5-1fd5c368b224",
+      "name": "Telegram - Critical алерт",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1024,
+        208
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Bot dlia zvitnosti"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "YOUR_VALUE",
+        "text": "=🟡 <b>MEDIUM — Deal Health Alert</b>\n\n<b>Угода:</b> {{ String($('Execute Workflow - Sub-workflow активностей').item.json.deal.deal_name ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }}\n<b>Клієнт:</b> {{ String($('Execute Workflow - Sub-workflow активностей').item.json.deal.account ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }}\n<b>Поточний статус (етап):</b> {{ String($('Execute Workflow - Sub-workflow активностей').item.json.deal.stage ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }}\n<b>Сума:</b> {{ $('Execute Workflow - Sub-workflow активностей').item.json.deal.amount || '—' }} €\n<b>Score:</b> {{ $('AI Agent - Deal Health Score').item.json.output.score }}/10\n\n<b>Резюме:</b>\n{{ String($('AI Agent - Deal Health Score').item.json.output.summary ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }}\n\n<b>Ризики:</b>\n{{ $('AI Agent - Deal Health Score').item.json.output.risk_factors.map(r => '• ' + String(r ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')).join('\\n') }}\n\n<b>Рекомендація:</b>\n{{ $('AI Agent - Deal Health Score').item.json.output.recommendation_actions.map(r => '✅ ' + String(r ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')).join('\\n') }}\n\n<a href=\"https://crm.zoho.eu/crm/orgYOUR_ORG_ID/tab/Potentials/{{ $('Execute Workflow - Sub-workflow активностей').item.json.deal.deal_id }}\">Відкрити угоду в Zoho CRM</a>",
+        "replyMarkup": "none",
+        "additionalFields": {
+          "appendAttribution": false,
+          "disable_web_page_preview": true,
+          "parse_mode": "HTML"
+        }
+      },
+      "id": "893d5ec0-6c27-4008-9c1f-894fe7a9ec41",
+      "name": "Telegram - Medium алерт",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1024,
+        384
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "",
+          "name": "Bot dlia zvitnosti"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule - Щопонеділка 10:00": {
+      "main": [
+        [
+          {
+            "node": "Zoho CRM - Отримати всі угоди",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ручний запуск (тест)": {
+      "main": [
+        [
+          {
+            "node": "Zoho CRM - Отримати всі угоди",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zoho CRM - Отримати всі угоди": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items - По кожній угоді",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items - По кожній угоді": {
+      "main": [
+        [],
+        [
+          {
+            "node": "If - Проблемні стадії (OR)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If - Проблемні стадії (OR)": {
+      "main": [
+        [
+          {
+            "node": "Execute Workflow - Sub-workflow активностей",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items - По кожній угоді",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Workflow - Sub-workflow активностей": {
+      "main": [
+        [
+          {
+            "node": "AI Agent - Deal Health Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI - gpt-5-mini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Deal Health Score",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser - JSON Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent - Deal Health Score",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Deal Health Score": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets - Append or Update (Deal ID)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets - Append or Update (Deal ID)": {
+      "main": [
+        [
+          {
+            "node": "Switch - Critical / Medium / Normal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch - Critical / Medium / Normal": {
+      "main": [
+        [
+          {
+            "node": "Telegram - Critical алерт",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram - Medium алерт",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items - По кожній угоді",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items - По кожній угоді",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram - Critical алерт": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items - По кожній угоді",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram - Medium алерт": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items - По кожній угоді",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
